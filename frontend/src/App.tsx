@@ -20,6 +20,7 @@ export default function App() {
   const [byStatus, setByStatus] = useState<StatusCount[]>([])
   const [byDay, setByDay] = useState<DayCount[]>([])
   const [offline, setOffline] = useState(false)
+  const [replies, setReplies] = useState<Record<string, string[]>>({})
 
   // Como el envío es asincrónico, el POST no trae el resultado: lo vamos a
   // buscar. Preguntar cada segundo alcanza para ver pasar los reintentos.
@@ -63,7 +64,10 @@ export default function App() {
   // mande su aviso firmado al webhook.
   async function deliver(id: string) {
     const r = await post('/simulate/delivery', { message_id: id })
-    show(r, `Webhook respondió 200: ${r.data.result} (estado: ${r.data.status}).`)
+    // La respuesta se muestra al lado del botón, y acumulada: así se ve que el
+    // mismo aviso contestó distinto la primera vez y las siguientes.
+    const reply = r.ok ? r.data.result! : `${r.code || 'Error'}: ${r.data.error ?? 'falló el pedido'}`
+    setReplies((all) => ({ ...all, [id]: [...(all[id] ?? []), reply] }))
   }
 
   return (
@@ -126,6 +130,13 @@ export default function App() {
                   <button className={button} disabled={m.status === 'queued'} onClick={() => deliver(m.id)}>
                     Simular entrega
                   </button>
+                  <ol role="status" className="mt-1 text-xs text-slate-600">
+                    {replies[m.id]?.slice(-3).map((reply, i, shown) => (
+                      <li key={i}>
+                        click {replies[m.id].length - shown.length + i + 1}: <code>{reply}</code>
+                      </li>
+                    ))}
+                  </ol>
                 </td>
               </tr>
             ))}
@@ -150,8 +161,8 @@ export default function App() {
             termina en sent con 2 intentos. El detalle se ve con <code>docker compose logs -f backend</code>.
           </li>
           <li>
-            <b>Webhook duplicado.</b> Apretá “Simular entrega” dos veces sobre el mismo mensaje. La primera responde
-            processed; la segunda, already_processed, y el estado no se vuelve a cambiar.
+            <b>Webhook duplicado.</b> Apretá “Simular entrega” dos veces sobre el mismo mensaje. Debajo del botón, el
+            primer click responde processed; el segundo, already_processed, y el estado no se vuelve a cambiar.
           </li>
         </ol>
       </section>
