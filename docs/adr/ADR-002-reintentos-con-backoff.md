@@ -19,5 +19,6 @@ real; el simulado no descarta repetidos.
 ## Consecuencias
 
 Un evento repetido no reenvía un mensaje ya `sent`. Si el worker muere entre el
-envío y el `UPDATE`, solo la idempotencia del proveedor evita el duplicado. La
+envío y el `UPDATE`, solo la idempotencia del proveedor evitaría el duplicado; como
+el simulado no la tiene, en este ejercicio ese SMS puede salir dos veces. La
 espera ocurre dentro del consumidor y frena la cola: aceptable para la demo.
